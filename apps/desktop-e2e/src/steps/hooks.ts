@@ -1,6 +1,13 @@
 import crypto from "crypto";
 
-import { After, AfterAll, Before, BeforeAll, setDefaultTimeout } from "@cucumber/cucumber";
+import {
+  After,
+  AfterAll,
+  Before,
+  BeforeAll,
+  type ITestCaseHookParameter,
+  setDefaultTimeout,
+} from "@cucumber/cucumber";
 import { type ChromiumBrowser, chromium } from "@playwright/test";
 import { makeStore, VERSION as stateVersion } from "@umami/state";
 import { secondsToMilliseconds } from "date-fns";
@@ -14,15 +21,27 @@ import { killNode, resetBlockchain } from "../utils";
 setDefaultTimeout(secondsToMilliseconds(15));
 
 let browser: ChromiumBrowser;
+let hasUsedBlockchain = false;
 
-const resourceCleanup = () => {
-  void browser.close();
-  killNode();
+const isOfflineScenario = ({ pickle }: ITestCaseHookParameter) =>
+  pickle.tags.some(tag => tag.name === "@offline");
+
+const resourceCleanup = async () => {
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  if (browser) {
+    await browser.close();
+  }
+  if (hasUsedBlockchain) {
+    hasUsedBlockchain = false;
+    killNode();
+  }
 };
 
 BeforeAll({ timeout: secondsToMilliseconds(20) }, async function () {
   browser = await chromium.launch({ headless: !process.env.OPEN_BROWSER });
-  process.on("SIGINT", resourceCleanup);
+  process.on("SIGINT", () => {
+    void resourceCleanup();
+  });
 
   Object.defineProperty(global, "crypto", crypto);
 });
@@ -38,11 +57,14 @@ BeforeAll({ timeout: secondsToMilliseconds(20) }, async function () {
  *
  * Please refer to {@link CustomWorld} for information on how to set up tests correctly.
  */
-Before(async function (this: CustomWorld) {
-  const blockchainPromise = new Promise<void>(resolve => {
-    resetBlockchain();
-    resolve();
-  });
+Before(async function (this: CustomWorld, testCase: ITestCaseHookParameter) {
+  const blockchainPromise = isOfflineScenario(testCase)
+    ? Promise.resolve()
+    : new Promise<void>(resolve => {
+        hasUsedBlockchain = true;
+        resetBlockchain();
+        resolve();
+      });
 
   void (async () => {
     const predefinedState = await this.getReduxState();

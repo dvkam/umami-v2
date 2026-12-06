@@ -1,7 +1,7 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { type Storage, persistReducer, persistStore } from "redux-persist";
 
-import { makePersistConfigs, makeReducer } from "./reducer";
+import { makePersistConfigs, makePersistedReducer, makeReducer } from "./reducer";
 import { accountsSlice } from "./slices/accounts/accounts";
 
 // Create initial store without persistence
@@ -27,6 +27,26 @@ export const makeStore = () => {
       }),
   });
 };
+
+export const makePersistedStore = (storage?: Storage) =>
+  configureStore({
+    reducer: makePersistedReducer(storage),
+    middleware: getDefaultMiddleware =>
+      getDefaultMiddleware({
+        serializableCheck: {
+          // Needed to remove warning
+          // https://github.com/rt2zz/redux-persist/issues/988#issuecomment-552242978
+          ignoredActions: [
+            "persist/FLUSH",
+            "persist/REHYDRATE",
+            "persist/PAUSE",
+            "persist/PERSIST",
+            "persist/PURGE",
+            "persist/REGISTER",
+          ],
+        },
+      }),
+  });
 
 // Initialize persistence after authentication
 export const initializePersistence = (
