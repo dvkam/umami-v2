@@ -1,5 +1,11 @@
 Feature: User Onboarding
 
+  @offline
+  Scenario: Welcome screen is usable without a chain
+    Given I am on the welcome page
+    When I click "Get started" button
+    Then I am on "Accept to Continue" onboarding page
+
   Scenario: User creates a new seed phrase account
     Given I am on the welcome page
 
