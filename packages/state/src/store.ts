@@ -1,7 +1,7 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { type Storage, persistReducer, persistStore } from "redux-persist";
 
-import { makePersistConfigs, makeReducer } from "./reducer";
+import { makeDesktopReducer, makePersistConfigs, makeReducer } from "./reducer";
 import { accountsSlice } from "./slices/accounts/accounts";
 
 // Create initial store without persistence
@@ -26,6 +26,12 @@ export const makeStore = () => {
         },
       }),
   });
+};
+
+export const makeDesktopStore = () => {
+  const store = makeStore();
+  store.replaceReducer(makeDesktopReducer());
+  return store;
 };
 
 // Initialize persistence after authentication

@@ -1,5 +1,5 @@
-import { type Action, combineReducers } from "@reduxjs/toolkit";
-import { type Storage } from "redux-persist";
+import { type Action, type Reducer, combineReducers } from "@reduxjs/toolkit";
+import { type PersistConfig, type Storage, persistReducer } from "redux-persist";
 import createWebStorage from "redux-persist/lib/storage/createWebStorage";
 import { encryptTransform } from "redux-persist-transform-encrypt";
 
@@ -20,6 +20,14 @@ import { sessionSlice } from "./slices/session";
 import { tokensSlice } from "./slices/tokens";
 
 let TEST_STORAGE: Storage | undefined;
+const ROOT_PERSIST_BLACKLIST = [
+  "accounts",
+  "assets",
+  "announcement",
+  "tokens",
+  "protocolSettings",
+  "session",
+];
 
 const getTestStorage = () => {
   if (!(process.env.NODE_ENV === "test" || process.env.CUCUMBER_WORKER_ID)) {
@@ -34,9 +42,9 @@ const getTestStorage = () => {
     : TEST_STORAGE;
 };
 
-export const makeReducer = () => {
+export const makeReducer = (accountsReducer = accountsSlice.reducer) => {
   const appReducer = combineReducers({
-    accounts: accountsSlice.reducer,
+    accounts: accountsReducer,
     announcement: announcementSlice.reducer,
     assets: assetsSlice.reducer,
     batches: batchesSlice.reducer,
@@ -59,6 +67,34 @@ export const makeReducer = () => {
   };
 };
 
+const withPersistence = <State>(
+  config: PersistConfig<State>,
+  reducer: Reducer<State>
+): Reducer<State> =>
+  // redux-persist also accepts state without _persist before rehydration.
+  persistReducer(config, reducer) as Reducer<State>;
+
+export const makeDesktopReducer = () => {
+  const storage = createWebStorage("local");
+  const rootPersistConfig = {
+    key: "root",
+    version: VERSION,
+    storage,
+    blacklist: ROOT_PERSIST_BLACKLIST,
+    migrate: createAsyncMigrate(mainStoreMigrations, { debug: false }),
+  };
+  const accountsPersistConfig = {
+    key: "accounts",
+    version: VERSION,
+    storage,
+    blacklist: ["password"],
+    migrate: createAsyncMigrate(accountsMigrations, { debug: false }),
+  };
+
+  const accountsReducer = withPersistence(accountsPersistConfig, accountsSlice.reducer);
+  return withPersistence(rootPersistConfig, makeReducer(accountsReducer));
+};
+
 export const makePersistConfigs = (storage_: Storage | undefined, password?: string) => {
   const storage = storage_ || getTestStorage() || createWebStorage("local");
 
@@ -70,7 +106,7 @@ export const makePersistConfigs = (storage_: Storage | undefined, password?: str
     key: "root",
     version: VERSION,
     storage,
-    blacklist: ["accounts", "assets", "announcement", "tokens", "protocolSettings", "session"],
+    blacklist: ROOT_PERSIST_BLACKLIST,
     migrate: createAsyncMigrate(mainStoreMigrations, { debug: false }),
     transforms: [
       encryptTransform(

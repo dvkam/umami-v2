@@ -14,15 +14,23 @@ import { killNode, resetBlockchain } from "../utils";
 setDefaultTimeout(secondsToMilliseconds(15));
 
 let browser: ChromiumBrowser;
+let usedBlockchain = false;
 
-const resourceCleanup = () => {
-  void browser.close();
-  killNode();
+const resourceCleanup = async () => {
+  try {
+    await browser.close();
+  } finally {
+    if (usedBlockchain) {
+      killNode();
+    }
+  }
 };
 
 BeforeAll({ timeout: secondsToMilliseconds(20) }, async function () {
   browser = await chromium.launch({ headless: !process.env.OPEN_BROWSER });
-  process.on("SIGINT", resourceCleanup);
+  process.on("SIGINT", () => {
+    void resourceCleanup();
+  });
 
   Object.defineProperty(global, "crypto", crypto);
 });
@@ -38,11 +46,11 @@ BeforeAll({ timeout: secondsToMilliseconds(20) }, async function () {
  *
  * Please refer to {@link CustomWorld} for information on how to set up tests correctly.
  */
-Before(async function (this: CustomWorld) {
-  const blockchainPromise = new Promise<void>(resolve => {
+Before(function (this: CustomWorld, { pickle }) {
+  if (!pickle.tags.some(tag => tag.name === "@offline")) {
+    usedBlockchain = true;
     resetBlockchain();
-    resolve();
-  });
+  }
 
   void (async () => {
     const predefinedState = await this.getReduxState();
@@ -93,8 +101,6 @@ Before(async function (this: CustomWorld) {
     }
     this.page.setDefaultTimeout(secondsToMilliseconds(10));
   })();
-
-  await blockchainPromise;
 });
 
 After(async function (this: CustomWorld) {
