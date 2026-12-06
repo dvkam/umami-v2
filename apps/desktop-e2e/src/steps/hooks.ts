@@ -14,17 +14,30 @@ import { killNode, resetBlockchain } from "../utils";
 setDefaultTimeout(secondsToMilliseconds(15));
 
 let browser: ChromiumBrowser;
+let usedBlockchain = false;
 
-const resourceCleanup = () => {
-  void browser.close();
-  killNode();
+const resourceCleanup = async () => {
+  try {
+    await browser.close();
+  } finally {
+    if (usedBlockchain) {
+      killNode();
+    }
+  }
 };
 
 BeforeAll({ timeout: secondsToMilliseconds(20) }, async function () {
   browser = await chromium.launch({ headless: !process.env.OPEN_BROWSER });
-  process.on("SIGINT", resourceCleanup);
+  process.on("SIGINT", () => {
+    void resourceCleanup();
+  });
 
   Object.defineProperty(global, "crypto", crypto);
+});
+
+Before({ tags: "not @offline" }, function () {
+  usedBlockchain = true;
+  resetBlockchain();
 });
 
 /**
@@ -33,17 +46,11 @@ BeforeAll({ timeout: secondsToMilliseconds(20) }, async function () {
  * It populates the localStorage with the provided initial app state + testing network settings,
  * and opens an empty page.
  *
- * `reduxState` is expected to be set up inside the first step definition.
- * Therefore `async` is added to avoid blocking on not having `reduxState` when the hook is run.
+ * Browser setup waits for `reduxState` in the background so the first step can set it.
  *
  * Please refer to {@link CustomWorld} for information on how to set up tests correctly.
  */
-Before(async function (this: CustomWorld) {
-  const blockchainPromise = new Promise<void>(resolve => {
-    resetBlockchain();
-    resolve();
-  });
-
+Before(function (this: CustomWorld) {
   void (async () => {
     const predefinedState = await this.getReduxState();
     const initialState = makeStore().getState();
@@ -93,8 +100,6 @@ Before(async function (this: CustomWorld) {
     }
     this.page.setDefaultTimeout(secondsToMilliseconds(10));
   })();
-
-  await blockchainPromise;
 });
 
 After(async function (this: CustomWorld) {
