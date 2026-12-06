@@ -7,5 +7,14 @@
     "login": true,
     "operations": false,
     "signPayload": false
+  },
+  "partner-sandbox": {
+    "origins": [
+      "https://partner-sandbox.example",
+      "https://partner-preview.example"
+    ],
+    "login": true,
+    "operations": false,
+    "signPayload": true
   }
 }
