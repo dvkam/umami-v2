@@ -21,6 +21,7 @@
     "ci": "pnpm check:repo && turbo check-types lint:ci format:ci check-circular-deps --filter=!@umami/mobile --filter=!@umami/web",
     "check-types": "turbo check-types",
     "test:e2e": "turbo test:e2e",
+    "test:e2e:offline": "turbo test:e2e:offline",
     "dev:desktop": "turbo dev --filter=@umami/desktop",
     "dev:web": "turbo dev --filter=@umami/web",
     "dev:mobile": "turbo dev --filter=@umami/mobile",

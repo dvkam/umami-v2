@@ -99,6 +99,16 @@
         "test-results/**"
       ]
     },
+    "test:e2e:offline": {
+      "cache": false,
+      "dependsOn": [
+        "^build"
+      ],
+      "env": [
+        "OPEN_BROWSER",
+        "PRINT_BROWSER_LOGS"
+      ]
+    },
     "test:watch": {
       "persistent": true,
       "cache": false,

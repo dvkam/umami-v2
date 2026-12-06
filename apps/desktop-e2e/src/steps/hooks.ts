@@ -1,6 +1,13 @@
 import crypto from "crypto";
 
-import { After, AfterAll, Before, BeforeAll, setDefaultTimeout } from "@cucumber/cucumber";
+import {
+  After,
+  AfterAll,
+  Before,
+  BeforeAll,
+  type ITestCaseHookParameter,
+  setDefaultTimeout,
+} from "@cucumber/cucumber";
 import { type ChromiumBrowser, chromium } from "@playwright/test";
 import { makeStore, VERSION as stateVersion } from "@umami/state";
 import { secondsToMilliseconds } from "date-fns";
@@ -13,16 +20,25 @@ import { killNode, resetBlockchain } from "../utils";
 
 setDefaultTimeout(secondsToMilliseconds(15));
 
-let browser: ChromiumBrowser;
+let browser: ChromiumBrowser | undefined;
+let hasUsedBlockchain = false;
 
-const resourceCleanup = () => {
-  void browser.close();
-  killNode();
+const resourceCleanup = async () => {
+  const activeBrowser = browser;
+  browser = undefined;
+  await activeBrowser?.close();
+
+  if (hasUsedBlockchain) {
+    hasUsedBlockchain = false;
+    killNode();
+  }
 };
 
 BeforeAll({ timeout: secondsToMilliseconds(20) }, async function () {
   browser = await chromium.launch({ headless: !process.env.OPEN_BROWSER });
-  process.on("SIGINT", resourceCleanup);
+  process.on("SIGINT", () => {
+    void resourceCleanup();
+  });
 
   Object.defineProperty(global, "crypto", crypto);
 });
@@ -38,11 +54,17 @@ BeforeAll({ timeout: secondsToMilliseconds(20) }, async function () {
  *
  * Please refer to {@link CustomWorld} for information on how to set up tests correctly.
  */
-Before(async function (this: CustomWorld) {
-  const blockchainPromise = new Promise<void>(resolve => {
-    resetBlockchain();
-    resolve();
-  });
+Before(async function (this: CustomWorld, { pickle }: ITestCaseHookParameter) {
+  const isOffline = pickle.tags.some(tag => tag.name === "@offline");
+  let blockchainPromise = Promise.resolve();
+
+  if (!isOffline) {
+    hasUsedBlockchain = true;
+    blockchainPromise = new Promise<void>(resolve => {
+      resetBlockchain();
+      resolve();
+    });
+  }
 
   void (async () => {
     const predefinedState = await this.getReduxState();
@@ -68,7 +90,7 @@ Before(async function (this: CustomWorld) {
     prepareObjForRedux(state);
     prepareObjForRedux(accounts);
 
-    this.context = await browser.newContext({
+    this.context = await browser!.newContext({
       // default window size as per electron.js settings
       viewport: {
         width: 1440,
