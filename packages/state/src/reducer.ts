@@ -59,12 +59,8 @@ export const makeReducer = () => {
   };
 };
 
-export const makePersistConfigs = (storage_: Storage | undefined, password?: string) => {
+export const makePersistConfigs = (storage_: Storage | undefined, password: string | null) => {
   const storage = storage_ || getTestStorage() || createWebStorage("local");
-
-  if (!password) {
-    return null;
-  }
 
   const rootPersistConfig = {
     key: "root",
@@ -72,17 +68,20 @@ export const makePersistConfigs = (storage_: Storage | undefined, password?: str
     storage,
     blacklist: ["accounts", "assets", "announcement", "tokens", "protocolSettings", "session"],
     migrate: createAsyncMigrate(mainStoreMigrations, { debug: false }),
-    transforms: [
-      encryptTransform(
-        {
-          secretKey: password,
-          onError: error => {
-            console.error("Error encrypting root state:", error);
-          },
-        },
-        { whitelist: ["contacts", "batches", "multisigs", "networks"] }
-      ),
-    ],
+    transforms:
+      password === null
+        ? []
+        : [
+            encryptTransform(
+              {
+                secretKey: password,
+                onError: error => {
+                  console.error("Error encrypting root state:", error);
+                },
+              },
+              { whitelist: ["contacts", "batches", "multisigs", "networks"] }
+            ),
+          ],
   };
 
   const accountsPersistConfig = {
@@ -91,17 +90,20 @@ export const makePersistConfigs = (storage_: Storage | undefined, password?: str
     storage,
     migrate: createAsyncMigrate(accountsMigrations, { debug: false }),
     blacklist: ["password"],
-    transforms: [
-      encryptTransform(
-        {
-          secretKey: password,
-          onError: error => {
-            console.error("Error encrypting accounts state:", error);
-          },
-        },
-        { blacklist: ["defaultAccount", "seedPhrases", "secretKeys"] }
-      ),
-    ],
+    transforms:
+      password === null
+        ? []
+        : [
+            encryptTransform(
+              {
+                secretKey: password,
+                onError: error => {
+                  console.error("Error encrypting accounts state:", error);
+                },
+              },
+              { blacklist: ["defaultAccount", "seedPhrases", "secretKeys"] }
+            ),
+          ],
   };
 
   return { rootPersistConfig, accountsPersistConfig };

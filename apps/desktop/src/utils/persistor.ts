@@ -1,5 +1,5 @@
-import { persistStore } from "redux-persist";
+import { initializePersistence } from "@umami/state";
 
 import { store } from "./store";
 
-export const persistor = persistStore(store);
+export const { persistor } = initializePersistence(store, null);

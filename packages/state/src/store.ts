@@ -28,18 +28,16 @@ export const makeStore = () => {
   });
 };
 
-// Initialize persistence after authentication
 export const initializePersistence = (
   store: ReturnType<typeof makeStore>,
-  password: string,
+  password: string | null,
   storage?: Storage
 ) => {
-  const configs = makePersistConfigs(storage, password);
-  if (!configs) {
+  if (password === "") {
     throw new Error("Failed to create persistence configuration");
   }
 
-  const { rootPersistConfig, accountsPersistConfig } = configs;
+  const { rootPersistConfig, accountsPersistConfig } = makePersistConfigs(storage, password);
   const rootReducer = makeReducer();
 
   // Create persisted reducers
