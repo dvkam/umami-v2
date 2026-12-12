@@ -174,6 +174,20 @@ export const clearAllPersistedQueryCaches = async (): Promise<void> => {
   await Promise.all(resets.map(async reset => reset().catch(() => {})));
 };
 
+/**
+ * Turns the serialized cache into what is stored and back, for example by encrypting it.
+ *
+ * - `encode` returning null means "write nothing now": this write leaves what is stored as it is.
+ *   Removing the cache is left to the callers that clear it, and to a write that finds nothing to
+ *   persist, which removes the stored cache without asking the codec.
+ * - `decode` returning null means the stored value cannot be read: it is removed, as an entry that
+ *   does not parse is.
+ */
+export type QueryCacheCodec = {
+  encode: (text: string) => Promise<string | null>;
+  decode: (stored: string) => Promise<string | null>;
+};
+
 export type AttachQueryPersistenceOptions = {
   storage: AsyncQueryStorage;
   storageKey?: string;
@@ -181,6 +195,8 @@ export type AttachQueryPersistenceOptions = {
   maxAgeMs?: number;
   throttleMs?: number;
   onHydrated?: (hydrated: boolean) => void;
+  /** Without one, the cache is stored as plain JSON. */
+  codec?: QueryCacheCodec;
 };
 
 export type QueryPersistenceHandle = {
@@ -201,11 +217,18 @@ export const attachQueryPersistence = (
     maxAgeMs = DEFAULT_CACHE_MAX_AGE_MS,
     throttleMs = DEFAULT_PERSIST_THROTTLE_MS,
     onHydrated,
+    codec,
   } = options;
 
   let isHydrating = false;
-  // Bumped by clear() so a hydration that is still reading storage cannot restore cleared data
+  // Bumped by clear() so a hydration that is still reading storage, or a write that is still
+  // being encoded, cannot restore cleared data
   let clearCount = 0;
+  // Every write is numbered when it starts. One still being encoded when a newer one has been
+  // committed is dropped, so an older cache never replaces a newer one; until then it still
+  // lands, also when the newer one never finishes (a write on pagehide).
+  let writeCount = 0;
+  let lastCommittedWrite = 0;
   const lifecycle = { disposed: false };
   const isDisposed = (): boolean => lifecycle.disposed;
   let persistTimer: ReturnType<typeof setTimeout> | null = null;
@@ -223,6 +246,10 @@ export const attachQueryPersistence = (
       return;
     }
 
+    writeCount += 1;
+    const write = writeCount;
+    const clearCountAtStart = clearCount;
+
     const dehydrated = sanitizeDehydratedState(
       dehydrate(queryClient, {
         shouldDehydrateQuery: query =>
@@ -231,6 +258,7 @@ export const attachQueryPersistence = (
     );
 
     if (dehydrated.queries.length === 0) {
+      lastCommittedWrite = write;
       try {
         await storage.removeItem(storageKey);
       } catch {
@@ -246,9 +274,21 @@ export const attachQueryPersistence = (
     };
 
     try {
-      await storage.setItem(storageKey, JSON.stringify(envelope));
+      const text = JSON.stringify(envelope);
+      // Without a codec nothing is awaited here, so nothing can happen in between.
+      const stored = codec ? await codec.encode(text) : text;
+      if (
+        stored === null ||
+        isDisposed() ||
+        clearCount !== clearCountAtStart ||
+        write < lastCommittedWrite
+      ) {
+        return;
+      }
+      lastCommittedWrite = write;
+      await storage.setItem(storageKey, stored);
     } catch {
-      // Ignore storage quota or serialization errors so persistence never breaks the app
+      // Ignore storage quota, serialization or encoding errors so persistence never breaks the app
     }
   };
 
@@ -270,8 +310,19 @@ export const attachQueryPersistence = (
     isHydrating = true;
     const clearCountAtStart = clearCount;
     try {
-      const raw = await storage.getItem(storageKey);
-      if (!raw || isDisposed() || clearCount !== clearCountAtStart) {
+      const stored = await storage.getItem(storageKey);
+      if (!stored || isDisposed() || clearCount !== clearCountAtStart) {
+        onHydrated?.(false);
+        return false;
+      }
+
+      const raw = codec ? await codec.decode(stored) : stored;
+      if (isDisposed() || clearCount !== clearCountAtStart) {
+        onHydrated?.(false);
+        return false;
+      }
+      if (raw === null) {
+        await storage.removeItem(storageKey);
         onHydrated?.(false);
         return false;
       }
