@@ -84,6 +84,13 @@ describe("<AccountCard />", () => {
       expect(stops[1]).toBe(selector());
     });
 
+    it("shows the account's whole name on hover over the selector's button, which covers it", () => {
+      render(<AccountCard />, { store, queryClient });
+
+      expect(selector()).toHaveAttribute("title", account.label);
+      expect(selector()).toHaveAccessibleName("Account Selector");
+    });
+
     it.each(["{Enter}", " "])("opens the account list with %s", async key => {
       const user = userEvent.setup();
       render(<AccountCard />, { store, queryClient });

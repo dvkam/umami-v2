@@ -40,10 +40,12 @@
 /*
  * The button does not shrink when pressed, as buttons do: a transform would make the button the
  * frame of its pseudo-element, which would shrink to the icon under the pointer and lose the
- * release. The tile's own press feedback (`.row`) shows the press.
+ * release. Nor does it dim, with reduced motion, as the tile it covers already dims. The tile's
+ * own press feedback (`.row`) shows the press.
  */
 .open.open:not(:disabled):active {
   transform: none;
+  opacity: 1;
 }
 
 .open:focus-visible {

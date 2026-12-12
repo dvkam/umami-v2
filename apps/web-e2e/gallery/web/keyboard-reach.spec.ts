@@ -27,6 +27,19 @@ for (const theme of ["light", "dark"] as const) {
       );
     }
     expect(await pressedAt(copy), "a press on the address").toBe("Copy Address");
+    // The pointer over the name is over the button, whose title shows the whole name.
+    const name = tile.getByTestId("account-name");
+    expect(await pressedAt(name), "the pointer over the name").toBe("Account Selector");
+    expect(
+      await name.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        return document
+          .elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+          ?.closest("button")
+          ?.getAttribute("title");
+      }),
+      "the title the pointer gets over the name"
+    ).toBe("Main account");
 
     await tabTo(page, selector);
     await settle(page);

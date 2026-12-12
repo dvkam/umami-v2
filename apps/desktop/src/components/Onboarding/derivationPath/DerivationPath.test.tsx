@@ -47,7 +47,7 @@ describe("<DerivationPath />", () => {
 
       await act(() => user.click(screen.getByTestId("select-input")));
 
-      expect(screen.getByTestId("select-options")).toBeInTheDocument();
+      expect(screen.getByRole("menu")).toBeVisible();
 
       await act(() => user.click(screen.getByText(`m/${standard5PieceDerivationPath}`)));
       expect(screen.getByTestId("select-input")).toHaveTextContent(standard5PieceDerivationPath);

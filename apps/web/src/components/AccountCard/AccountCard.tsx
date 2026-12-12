@@ -53,6 +53,8 @@ export const AccountCard = () => {
             openWith(<AccountSelectorModal />, { canBeOverridden: true, closeOnOverlayClick: true })
           }
           size="xs"
+          // It covers the tile's name, so it shows the whole name on hover, as the name did.
+          title={currentAccount.label}
           variant="empty"
         />
       </AccountTile>
