@@ -12,7 +12,8 @@ export const queryClient = makeQueryClient();
 
 // The cache is encrypted with the nonce of the unlocked tab. Writing it is asynchronous, so the
 // write on pagehide may not finish before the page is gone; the throttled writes while data
-// changes are what keep it current.
+// changes are what keep it current. A throttled write still being encrypted when the page hides
+// is not cancelled by the one pagehide starts, and lands if it finishes.
 const persistence = attachQueryPersistence(queryClient, {
   storage: createIndexedDBStorage({ dbName: "maroni-web-query-cache" }),
   codec: webQueryCacheCodec,

@@ -542,33 +542,68 @@ describe("query persistence", () => {
       expect(await storage.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull();
     });
 
-    it.each([
-      ["finishes first", [0, 1]],
-      ["finishes last", [1, 0]],
-    ])("drops an older write once a newer one has started, whether it %s", async (_name, order) => {
+    // Two writes, of balance 1 and then 2, whose encodings are both held.
+    const twoHeldWrites = async () => {
       const storage = createMemoryQueryStorage();
       const setItem = vi.spyOn(storage, "setItem");
       const { codec, held } = heldCodec();
       const client = makeQueryClient();
       const persistence = attachQueryPersistence(client, { storage, codec });
-
       cacheBalance(client, 1);
       const older = persistence.persistNow();
       cacheBalance(client, 2);
       const newer = persistence.persistNow();
       await vi.waitFor(() => expect(held).toHaveLength(2));
-      for (const index of order) {
-        held[index]?.release();
-        await (index === 0 ? older : newer);
-      }
+      const writtenBalances = () =>
+        setItem.mock.calls.map(([, value]) => Number(/"balance":(\d+)/.exec(value)?.[1]));
+      const storedBalance = async () => {
+        const reader = makeQueryClient();
+        const readerPersistence = attachQueryPersistence(reader, { storage, codec });
+        await readerPersistence.hydrate();
+        readerPersistence.unsubscribe();
+        return balanceIn(reader);
+      };
+      return { held, older, newer, persistence, writtenBalances, storedBalance };
+    };
 
-      expect(setItem).toHaveBeenCalledTimes(1);
-      const reader = makeQueryClient();
-      const readerPersistence = attachQueryPersistence(reader, { storage, codec });
-      await readerPersistence.hydrate();
-      expect(balanceIn(reader)).toBe(2);
+    it("drops an older write that finishes after a newer one was written", async () => {
+      const { held, older, newer, persistence, writtenBalances, storedBalance } =
+        await twoHeldWrites();
+
+      held[1]?.release();
+      await newer;
+      held[0]?.release();
+      await older;
+
+      expect(writtenBalances()).toEqual([2]);
+      expect(await storedBalance()).toBe(2);
       persistence.unsubscribe();
-      readerPersistence.unsubscribe();
+    });
+
+    it("writes both, in order, when the older finishes first", async () => {
+      const { held, older, newer, persistence, writtenBalances, storedBalance } =
+        await twoHeldWrites();
+
+      held[0]?.release();
+      await older;
+      held[1]?.release();
+      await newer;
+
+      expect(writtenBalances()).toEqual([1, 2]);
+      expect(await storedBalance()).toBe(2);
+      persistence.unsubscribe();
+    });
+
+    it("still writes an older encoding when the newer one never finishes", async () => {
+      // As on pagehide: the write started there may not finish before the page is gone.
+      const { held, older, persistence, writtenBalances, storedBalance } = await twoHeldWrites();
+
+      held[0]?.release();
+      await older;
+
+      expect(writtenBalances()).toEqual([1]);
+      expect(await storedBalance()).toBe(1);
+      persistence.unsubscribe();
     });
 
     it("does not write an older encoding after the cache became empty", async () => {

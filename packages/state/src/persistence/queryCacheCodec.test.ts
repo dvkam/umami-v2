@@ -1,3 +1,7 @@
+import { makeQueryClient } from "../queries/cacheHelpers";
+import { QUERY_CACHE_STORAGE_KEY, attachQueryPersistence } from "../queries/persistence";
+import { queryKeys } from "../queries/queryKeys";
+import { createMemoryQueryStorage } from "../queries/storage";
 import { NONCE_NAME } from "../utils/localEncryptionKey";
 import { decryptSlice, encryptSlice, isEnvelope } from "./cryptoEnvelope";
 import { QUERY_CACHE_SLICE, webQueryCacheCodec } from "./queryCacheCodec";
@@ -65,6 +69,40 @@ describe("webQueryCacheCodec", () => {
     unlock(OTHER_NONCE);
 
     await expect(encoding).resolves.toBeNull();
+  });
+
+  it("hydrates nothing and removes the cache when the nonce changes while it is decrypted", async () => {
+    unlock(NONCE);
+    const storage = createMemoryQueryStorage();
+    const writer = makeQueryClient();
+    const writerPersistence = attachQueryPersistence(writer, {
+      storage,
+      codec: webQueryCacheCodec,
+    });
+    writer.setQueryData(queryKeys.accountStates({ name: "mainnet" }), { tz1abc: { balance: 42 } });
+    await writerPersistence.persistNow();
+    writerPersistence.unsubscribe();
+    expect(await storage.getItem(QUERY_CACHE_STORAGE_KEY)).not.toBeNull();
+
+    // The tab's nonce changes while the cache is being decrypted.
+    const subtle = crypto.subtle;
+    const decrypt = subtle.decrypt.bind(subtle);
+    const changeNonceDuringDecrypt = vi
+      .spyOn(subtle, "decrypt")
+      .mockImplementationOnce(async (algorithm, key, data) => {
+        unlock(OTHER_NONCE);
+        return decrypt(algorithm, key, data);
+      });
+
+    const reader = makeQueryClient();
+    const persistence = attachQueryPersistence(reader, { storage, codec: webQueryCacheCodec });
+
+    await expect(persistence.hydrate()).resolves.toBe(false);
+    expect(changeNonceDuringDecrypt).toHaveBeenCalledTimes(1);
+    expect(reader.getQueryCache().getAll()).toHaveLength(0);
+    expect(await storage.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull();
+    persistence.unsubscribe();
+    changeNonceDuringDecrypt.mockRestore();
   });
 
   it("reads nothing when the nonce changes while the cache is decrypted", async () => {

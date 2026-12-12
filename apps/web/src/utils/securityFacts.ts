@@ -61,7 +61,7 @@ export const webStorageFacts = ({ passkeyUnlock }: PasskeyUnlockState): readonly
   },
   {
     title: "Locking deletes the cache",
-    text: "When a tab locks, Maroni deletes the cache and the tab's copy of the key.",
+    text: "When a tab locks, Maroni deletes the cache and the tab's copy of the key. Another tab that is still unlocked has the same key and caches again when its data next changes.",
   },
   {
     title: "Closing the tab leaves the cache behind",

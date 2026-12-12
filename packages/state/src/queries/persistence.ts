@@ -177,8 +177,9 @@ export const clearAllPersistedQueryCaches = async (): Promise<void> => {
 /**
  * Turns the serialized cache into what is stored and back, for example by encrypting it.
  *
- * - `encode` returning null means "write nothing now": whatever is stored stays as it is. Removing
- *   the cache is left to the callers that clear it.
+ * - `encode` returning null means "write nothing now": this write leaves what is stored as it is.
+ *   Removing the cache is left to the callers that clear it, and to a write that finds nothing to
+ *   persist, which removes the stored cache without asking the codec.
  * - `decode` returning null means the stored value cannot be read: it is removed, as an entry that
  *   does not parse is.
  */
@@ -223,8 +224,11 @@ export const attachQueryPersistence = (
   // Bumped by clear() so a hydration that is still reading storage, or a write that is still
   // being encoded, cannot restore cleared data
   let clearCount = 0;
-  // Bumped by every write, so a write still being encoded is dropped once a newer one has started
+  // Every write is numbered when it starts. One still being encoded when a newer one has been
+  // committed is dropped, so an older cache never replaces a newer one; until then it still
+  // lands, also when the newer one never finishes (a write on pagehide).
   let writeCount = 0;
+  let lastCommittedWrite = 0;
   const lifecycle = { disposed: false };
   const isDisposed = (): boolean => lifecycle.disposed;
   let persistTimer: ReturnType<typeof setTimeout> | null = null;
@@ -243,7 +247,7 @@ export const attachQueryPersistence = (
     }
 
     writeCount += 1;
-    const writeAtStart = writeCount;
+    const write = writeCount;
     const clearCountAtStart = clearCount;
 
     const dehydrated = sanitizeDehydratedState(
@@ -254,6 +258,7 @@ export const attachQueryPersistence = (
     );
 
     if (dehydrated.queries.length === 0) {
+      lastCommittedWrite = write;
       try {
         await storage.removeItem(storageKey);
       } catch {
@@ -276,10 +281,11 @@ export const attachQueryPersistence = (
         stored === null ||
         isDisposed() ||
         clearCount !== clearCountAtStart ||
-        writeCount !== writeAtStart
+        write < lastCommittedWrite
       ) {
         return;
       }
+      lastCommittedWrite = write;
       await storage.setItem(storageKey, stored);
     } catch {
       // Ignore storage quota, serialization or encoding errors so persistence never breaks the app
