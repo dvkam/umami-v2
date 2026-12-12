@@ -65,7 +65,6 @@ const composedControls = new Set([
   "AccountTile",
   "BaseBackButton",
   "BaseCloseButton",
-  "ClickableCard",
   "ConfirmationModal",
   "CrossButton",
   "EmptyMessage",

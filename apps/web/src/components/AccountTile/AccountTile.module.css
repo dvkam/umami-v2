@@ -10,10 +10,55 @@
     background-color 150ms ease;
 }
 
-/* Not while one of the row's own buttons is pressed. */
-.row:active:not(:has(button:active)) {
+/*
+ * Not while one of the row's own buttons is pressed; the button stretched over a row (`.open`)
+ * is a press on the row itself.
+ */
+.row:active:not(:has(button:not(.open):active)) {
   transform: scale(calc(1 - 0.01 * var(--motion-move)));
   opacity: var(--motion-press-opacity);
+}
+
+/*
+ * A tile one of whose buttons stretches over it: the tile is the frame, the button (`.open`)
+ * covers it through its pseudo-element, so a press anywhere on the tile is a press on the button,
+ * and the button's focus ring goes round the tile. The tile's other controls (`.above`) sit over
+ * the button; they are flex items, so their z-index lifts them without moving them.
+ */
+.stretched {
+  position: relative;
+}
+
+/* The tiles are pill-shaped, and so is the ring. */
+.open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+}
+
+/*
+ * The button does not shrink when pressed, as buttons do: a transform would make the button the
+ * frame of its pseudo-element, which would shrink to the icon under the pointer and lose the
+ * release. Nor does it dim, with reduced motion, as the tile it covers already dims. The tile's
+ * own press feedback (`.row`) shows the press.
+ */
+.open.open:not(:disabled):active {
+  transform: none;
+  opacity: 1;
+}
+
+.open:focus-visible {
+  outline: none;
+}
+
+.open:focus-visible::after {
+  outline: 2px solid var(--maroni-color-gray-900);
+  outline-offset: 2px;
+}
+
+.above {
+  z-index: 1;
 }
 
 @media (hover: hover) and (pointer: fine) {

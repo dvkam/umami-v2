@@ -8,7 +8,7 @@ import {
   useBatches,
   useSpendableBalanceOfAllAccounts,
 } from "@maroni/state";
-import { type ReactElement, useCallback } from "react";
+import { type ReactElement, useCallback, useId } from "react";
 
 import { AppVersion } from "./AppVersion";
 import { CollapseMenuButton, useCollapseMenu } from "./CollapseMenuButton";
@@ -30,17 +30,11 @@ import colors from "../style/colors";
 
 export const SideNavbar = () => {
   const { isCollapsed, toggle } = useCollapseMenu();
-
-  const collapseMenuButton = (
-    <CollapseMenuButton
-      marginTop={isCollapsed ? 0 : "2px"}
-      marginRight={isCollapsed ? 0 : "-14px"}
-      toggle={toggle}
-    />
-  );
+  const menuId = useId();
 
   return (
     <Flex
+      id={menuId}
       alignItems={isCollapsed ? "center" : "normal"}
       flexDirection="column"
       width={isCollapsed ? "80px" : "236px"}
@@ -49,18 +43,20 @@ export const SideNavbar = () => {
       data-testid={`side-navbar${isCollapsed ? "-collapsed" : ""}`}
     >
       <Box>
+        {/* The collapse button keeps its place in the tree, so it keeps the focus as it
+            collapses or expands the menu. */}
         <Flex alignItems="center" justifyContent="space-between" height="30px">
-          {isCollapsed ? (
-            collapseMenuButton
-          ) : (
-            <>
-              <MakiLogo width="38px" height="38px" />
-              <Flex>
-                <NetworkSelector />
-                {collapseMenuButton}
-              </Flex>
-            </>
-          )}
+          {!isCollapsed && <MakiLogo width="38px" height="38px" />}
+          <Flex>
+            {!isCollapsed && <NetworkSelector />}
+            <CollapseMenuButton
+              marginTop={isCollapsed ? 0 : "2px"}
+              marginRight={isCollapsed ? 0 : "-14px"}
+              isCollapsed={isCollapsed}
+              menuId={menuId}
+              toggle={toggle}
+            />
+          </Flex>
         </Flex>
         <Divider marginTop="28px" />
       </Box>

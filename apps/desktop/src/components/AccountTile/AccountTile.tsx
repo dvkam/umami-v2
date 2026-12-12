@@ -16,6 +16,7 @@ import { useGetAccountBalance, useGetAccountDelegate, useGetAccountNFTs } from "
 import { formatPkh, getAddressSchemeBadge, getIPFSurl, prettyTezAmount } from "@maroni/tezos";
 import { type ReactNode, useCallback, useContext } from "react";
 
+import styles from "./AccountTile.module.css";
 import { AccountTileIcon } from "./AccountTileIcon";
 import colors from "../../style/colors";
 import { SelectedAccountContext } from "../../views/home/SelectedAccountContext";
@@ -151,6 +152,11 @@ export const accountIconGradient = ({
   }px, transparent ${radius}), ${mainBackgroundColor}`;
 };
 
+/**
+ * An account's row on the accounts page. A button named by the account stretches over the whole
+ * row, so a press anywhere on it, or Enter or Space once Tab has reached it, opens the account's
+ * drawer; the focus ring goes round the row. The NFT thumbnails are links of their own above it.
+ */
 export const AccountTile = ({ account }: { account: Account }) => {
   const pkh = account.address.pkh;
   const { selectedAccount, selectAccount } = useContext(SelectedAccountContext);
@@ -166,6 +172,7 @@ export const AccountTile = ({ account }: { account: Account }) => {
 
   return (
     <Box
+      className={styles["row"]}
       zIndex={2}
       background={accountIconGradient({
         left: "-10px",
@@ -180,14 +187,19 @@ export const AccountTile = ({ account }: { account: Account }) => {
       _hover={{
         borderColor: isSelected ? colors.orangeL : colors.gray[700],
       }}
-      cursor="pointer"
       data-testid="account-tile-container"
-      data-maroni-control={`Select account: ${account.label} (${pkh})`}
-      onClick={() => selectAccount(account)}
-      onFocus={handlePrefetch}
-      onMouseEnter={handlePrefetch}
       paddingX="21px"
     >
+      <button
+        className={styles["open"]}
+        aria-label={account.label}
+        data-maroni-control={`Select account: ${account.label} (${pkh})`}
+        data-testid="account-tile-button"
+        onClick={() => selectAccount(account)}
+        onFocus={handlePrefetch}
+        onMouseEnter={handlePrefetch}
+        type="button"
+      />
       <AccountTileBase
         align="bottom"
         marginBottom={0}
@@ -228,6 +240,7 @@ export const AccountTile = ({ account }: { account: Account }) => {
                 return (
                   <Link
                     key="last"
+                    className={styles["above"]}
                     data-testid="show-more-nfts-link"
                     search={{ accounts: [pkh] }}
                     to="/nfts"
@@ -245,10 +258,14 @@ export const AccountTile = ({ account }: { account: Account }) => {
                   </Link>
                 );
               }
+              // The link opens the NFT in the accounts page's drawer, which it opens as the row
+              // does; the drawer shows the NFT the address names.
               return (
                 <Link
                   key={fullId(nft)}
+                  className={styles["above"]}
                   data-testid="nft-link"
+                  onClick={() => selectAccount(account)}
                   params={{ ownerPkh: pkh, nftId: fullId(nft) }}
                   to="/home/$ownerPkh/$nftId"
                 >

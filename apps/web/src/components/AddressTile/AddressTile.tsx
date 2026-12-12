@@ -17,13 +17,21 @@ import { CopyAddressButton } from "../CopyAddressButton";
  * @param address - Account address.
  * @param flexProps - Defines component style.
  * @param hideBalance - If true, balance will not be displayed.
+ * @param isAddressText - If true, the address is text, not a button that copies it: for a tile
+ *   inside another control, such as the selected address of an address field.
  */
 export const AddressTile = ({
   size = "sm",
   address,
   hideBalance = false,
+  isAddressText = false,
   ...flexProps
-}: { address: Address; size?: "xs" | "sm"; hideBalance?: boolean | undefined } & FlexProps) => {
+}: {
+  address: Address;
+  size?: "xs" | "sm";
+  hideBalance?: boolean | undefined;
+  isAddressText?: boolean | undefined;
+} & FlexProps) => {
   const addressKind = useAddressKind(address);
   const ownAccount = useGetOwnedAccountSafe()(address.pkh);
   const color = useColor();
@@ -77,6 +85,7 @@ export const AddressTile = ({
               address={address.pkh}
               isCopyDisabled={isSmall}
               isLong={addressKind.type === "unknown"}
+              isStatic={isAddressText}
               variant={isSmall ? "unstyled" : "ghost"}
             />
             {!hideBalance && (

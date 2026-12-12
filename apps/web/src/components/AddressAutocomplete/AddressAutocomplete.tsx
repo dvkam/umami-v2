@@ -142,6 +142,7 @@ const AddressAutocompleteField = ({
               width={size === "short" ? "338px" : "full"}
               background="transparent"
               address={parsePkh(currentRealValue)}
+              isAddressText
               paddingY={{ base: "3px", md: "8px" }}
               size="xs"
             />

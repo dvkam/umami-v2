@@ -1,0 +1,30 @@
+/*
+ * The title of a settings card, a button that looks as the title did. Through its pseudo-element
+ * it covers the whole card (the card is the positioned frame), so a press anywhere on the card is
+ * a press on it. Its focus ring goes round the card, white on the dark app, as an NFT tile's does.
+ */
+.open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+}
+
+.open:focus-visible {
+  outline: none;
+}
+
+.open:focus-visible::after {
+  outline: 2px solid var(--maroni-color-white);
+  outline-offset: -2px;
+}

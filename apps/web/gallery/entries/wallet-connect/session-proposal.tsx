@@ -8,12 +8,15 @@ import { addFixtureWallet } from "../../fixtures";
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- WalletConnect's chain id, as the provider passes it
 const network = "tezos:mainnet" as NetworkType;
 
+type Validation = WalletKitTypes.SessionProposal["verifyContext"]["verified"]["validation"];
+
 // A dApp asking to connect over WalletConnect for operations and messages on mainnet, as the
-// provider hands the request to the modal.
-const proposal: WalletKitTypes.SessionProposal = {
+// provider hands the request to the modal, with what WalletConnect's verify service said of its
+// domain.
+const proposal = (validation: Validation): WalletKitTypes.SessionProposal => ({
   id: 1,
   verifyContext: {
-    verified: { origin: "https://market.example", validation: "VALID", verifyUrl: "" },
+    verified: { origin: "https://market.example", validation, verifyUrl: "" },
   },
   params: {
     id: 1,
@@ -29,9 +32,10 @@ const proposal: WalletKitTypes.SessionProposal = {
     },
     optionalNamespaces: {},
   },
-};
+});
 
-// The connection request, before an account is chosen: Approve waits for one.
+// The connection request, before an account is chosen: Approve waits for one. The domain is
+// verified, or one the verify service cannot vouch for: unknown to it, or not matching.
 export default defineEntry({
   opens: "modal",
   cataloged: false,
@@ -39,7 +43,17 @@ export default defineEntry({
     default: {
       texts: ["Requested permissions", "Reject", "Approve"],
       setup: addFixtureWallet,
-      render: () => <SessionProposalModal network={network} proposal={proposal} />,
+      render: () => <SessionProposalModal network={network} proposal={proposal("VALID")} />,
+    },
+    "unknown-domain": {
+      texts: ["This domain is unknown. Cannot verify it.", "Approve"],
+      setup: addFixtureWallet,
+      render: () => <SessionProposalModal network={network} proposal={proposal("UNKNOWN")} />,
+    },
+    "invalid-domain": {
+      texts: ["This domain is invalid.", "Approve"],
+      setup: addFixtureWallet,
+      render: () => <SessionProposalModal network={network} proposal={proposal("INVALID")} />,
     },
   },
 });
