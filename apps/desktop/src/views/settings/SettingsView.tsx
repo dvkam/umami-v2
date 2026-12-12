@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Heading } from "@maroni/components/ui";
+import { Box, Flex, Heading } from "@maroni/components/ui";
 import { useDynamicModalContext } from "@maroni/components";
 import { type PropsWithChildren } from "react";
 
@@ -9,7 +9,7 @@ import { ReduceMotionCard } from "./ReduceMotionCard";
 import { SecuritySettings } from "./SecuritySettings";
 import { DownloadIcon } from "../../assets/icons";
 import { ChangePasswordForm } from "../../components/ChangePassword/ChangePasswordForm";
-import { ClickableCard, SettingsCardWithDrawerIcon } from "../../components/ClickableCard";
+import { SettingsCardWithDrawerIcon } from "../../components/ClickableCard";
 import { useOffboardingModal } from "../../components/Offboarding/useOffboardingModal";
 import { TopBar } from "../../components/TopBar";
 import { useSaveBackup } from "../../utils/useSaveBackup";
@@ -53,14 +53,12 @@ const BackupSection = () => {
   return (
     <SectionContainer title="Backup">
       {content}
-      <ClickableCard isSelected={false} onClick={onOpen}>
-        <Flex alignItems="center" justifyContent="space-between">
-          <Heading size="sm">Download backup file</Heading>
-          <Button onClick={onOpen} variant="unstyled">
-            <DownloadIcon cursor="pointer" />
-          </Button>
-        </Flex>
-      </ClickableCard>
+      <SettingsCardWithDrawerIcon
+        icon=<DownloadIcon />
+        isSelected={false}
+        left="Download backup file"
+        onClick={onOpen}
+      />
     </SectionContainer>
   );
 };

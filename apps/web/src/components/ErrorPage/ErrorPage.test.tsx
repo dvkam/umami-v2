@@ -22,9 +22,8 @@ describe("ErrorPage", () => {
         screen.getByText("Please refresh the page or use one of the following options:")
       ).toBeVisible();
 
-      const actionButtons = screen.getAllByRole("button");
-      expect(actionButtons.map(button => button.textContent)).toEqual(["Report error"]);
-      actionButtons.forEach(button => expect(button).toBeVisible());
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Report error" })).toBeVisible();
     });
 
     it("renders the feedback email link correctly", () => {
@@ -35,6 +34,22 @@ describe("ErrorPage", () => {
         "href",
         expect.stringContaining("mailto:support@maroni.wtf?subject=Maroni feedback&body=")
       );
+    });
+
+    it("offers Report error as one control, a link with no button around it, reached once by Tab", async () => {
+      const user = userEvent.setup();
+      render(<ErrorPage />, { store });
+
+      const emailLink = screen.getByRole("link", { name: "Report error" });
+      expect(emailLink.closest("button")).toBeNull();
+      expect(emailLink.querySelector("a, button")).toBeNull();
+
+      const controls = [...document.querySelectorAll("a[href], button")];
+      expect(controls.filter(control => control.textContent === "Report error")).toEqual([
+        emailLink,
+      ]);
+      await act(() => user.tab());
+      expect(emailLink).toHaveFocus();
     });
   });
 
@@ -52,8 +67,9 @@ describe("ErrorPage", () => {
       ).toBeVisible();
 
       const actionButtons = screen.getAllByRole("button");
-      expect(actionButtons.map(button => button.textContent)).toEqual(["Report error", "Log out"]);
+      expect(actionButtons.map(button => button.textContent)).toEqual(["Log out"]);
       actionButtons.forEach(button => expect(button).toBeVisible());
+      expect(screen.getByRole("link", { name: "Report error" })).toBeVisible();
     });
 
     it("opens LogoutModal when 'Logout' button is clicked", async () => {
@@ -94,12 +110,20 @@ describe("ErrorPage", () => {
       ).toBeVisible();
 
       const actionButtons = screen.getAllByRole("button");
-      expect(actionButtons.map(button => button.textContent)).toEqual([
-        "Save backup",
-        "Report error",
-        "Log out",
-      ]);
+      expect(actionButtons.map(button => button.textContent)).toEqual(["Save backup", "Log out"]);
       actionButtons.forEach(button => expect(button).toBeVisible());
+    });
+
+    it("has Save backup, Report error and Log out in this order as its tab stops", async () => {
+      const user = userEvent.setup();
+      render(<ErrorPage />, { store });
+
+      await act(() => user.tab());
+      expect(screen.getByRole("button", { name: "Save backup" })).toHaveFocus();
+      await act(() => user.tab());
+      expect(screen.getByRole("link", { name: "Report error" })).toHaveFocus();
+      await act(() => user.tab());
+      expect(screen.getByRole("button", { name: "Log out" })).toHaveFocus();
     });
 
     it("calls saveBackup function when 'Save Backup' button is clicked", async () => {

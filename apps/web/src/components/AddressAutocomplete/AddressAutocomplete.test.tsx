@@ -112,6 +112,24 @@ describe("<AddressAutocomplete />", () => {
 
       expect(screen.getByTestId("real-address-input-destination")).toHaveValue("");
     });
+
+    it("shows the selected address as text, with no copy button that copies nothing", async () => {
+      const user = userEvent.setup();
+      const address = mockImplicitContact(1).pkh;
+      render(<TestComponent defaultDestination={address} label="To" />, { store });
+
+      const selected = screen.getByRole("group", { name: "To" });
+      expect(within(selected).getAllByRole("button")).toEqual([
+        within(selected).getByRole("button", { name: "Clear address" }),
+      ]);
+      expect(within(selected).queryByTestId("copy-button")).not.toBeInTheDocument();
+      // An address the wallet does not know is shown whole.
+      expect(within(selected).getByText(address)).toBeVisible();
+
+      // The first stop of the field is its one control.
+      await act(() => user.tab());
+      expect(within(selected).getByRole("button", { name: "Clear address" })).toHaveFocus();
+    });
   });
 
   it("hides suggestions by default", () => {

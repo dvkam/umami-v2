@@ -163,6 +163,7 @@ export const DerivationPath = ({
           {!isCustomPath && (
             <FormControl marginTop="32px" marginBottom="20px">
               <Select
+                label="Derivation Path"
                 onChange={newVal => form.setFieldValue("derivationPathTemplate", newVal)}
                 options={AVAILABLE_DERIVATION_PATH_TEMPLATES}
                 selected={DEFAULT_DERIVATION_PATH_TEMPLATE}

@@ -1,4 +1,4 @@
-import { Box, Button, Center, Heading, Link, Spinner, Text, VStack } from "@maroni/components/ui";
+import { Box, Button, Center, Heading, Spinner, Text, VStack } from "@maroni/components/ui";
 import { useDynamicModalContext } from "@maroni/components";
 import { useDownloadBackupFile, useImplicitAccounts } from "@maroni/state";
 import { Suspense, lazy } from "react";
@@ -66,16 +66,17 @@ export const ErrorPage = () => {
               </Button>
             )}
 
-            <Button width="full" size="lg" variant="secondary">
-              <Link
-                width="full"
-                _hover={{ textDecoration: "none" }}
-                href={`mailto:support@maroni.wtf?subject=Maroni feedback&body=${feedbackEmailBodyTemplate}`}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                Report error
-              </Link>
+            {/* A link that looks as the buttons around it do: one control, which Tab reaches once. */}
+            <Button
+              as="a"
+              width="full"
+              href={`mailto:support@maroni.wtf?subject=Maroni feedback&body=${feedbackEmailBodyTemplate}`}
+              rel="noopener noreferrer"
+              size="lg"
+              target="_blank"
+              variant="secondary"
+            >
+              Report error
             </Button>
 
             {isLoggedIn && (

@@ -51,6 +51,51 @@ describe("<SideNavbar />", () => {
     expect(screen.queryByTestId("side-navbar-collapsed")).not.toBeInTheDocument();
   });
 
+  describe("collapse button", () => {
+    it("is a button named by what it does, which says whether the menu is expanded", async () => {
+      const user = userEvent.setup();
+      render(<SideNavbar />);
+
+      const collapse = screen.getByRole("button", { name: "Collapse side menu" });
+      expect(collapse).toHaveAttribute("aria-expanded", "true");
+      expect(collapse).toHaveAttribute("aria-controls", screen.getByTestId("side-navbar").id);
+
+      await act(() => user.click(collapse));
+
+      const expand = screen.getByRole("button", { name: "Expand side menu" });
+      expect(expand).toHaveAttribute("aria-expanded", "false");
+      expect(expand).toHaveAttribute(
+        "aria-controls",
+        screen.getByTestId("side-navbar-collapsed").id
+      );
+    });
+
+    it.each(["{Enter}", " "])(
+      "collapses and expands with %s, keeping the focus on the button",
+      async key => {
+        const user = userEvent.setup();
+        render(<SideNavbar />);
+
+        // The button is one of the menu's first stops, after the network selector.
+        const collapse = screen.getByRole("button", { name: "Collapse side menu" });
+        for (let stop = 0; stop < 5 && document.activeElement !== collapse; stop++) {
+          await act(() => user.tab());
+        }
+        expect(collapse).toHaveFocus();
+
+        await act(() => user.keyboard(key));
+
+        expect(screen.getByTestId("side-navbar-collapsed")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Expand side menu" })).toHaveFocus();
+
+        await act(() => user.keyboard(key));
+
+        expect(screen.getByTestId("side-navbar")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Collapse side menu" })).toHaveFocus();
+      }
+    );
+  });
+
   describe("expanded", () => {
     it("renders the logo", () => {
       render(<SideNavbar />);

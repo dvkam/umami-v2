@@ -47,6 +47,32 @@ describe("<AddressTileIcon />", () => {
 
       expect(screen.getByText(account.address.pkh)).toBeVisible();
     });
+
+    it.each(["sm", "xs"] as const)("is a copy button by default, size %s", size => {
+      const account = mockMnemonicAccount(0);
+      addTestAccount(store, account);
+
+      render(<AddressTile address={account.address} size={size} />, { store, queryClient });
+
+      expect(screen.getByRole("button", { name: "Copy Address" })).toHaveTextContent(
+        formatPkh(account.address.pkh)
+      );
+    });
+
+    it("is text, neither a button nor a tab stop, when the tile asks for it", () => {
+      const account = mockMnemonicAccount(0);
+      addTestAccount(store, account);
+
+      render(<AddressTile address={account.address} isAddressText size="xs" />, {
+        store,
+        queryClient,
+      });
+
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+      const text = screen.getByText(formatPkh(account.address.pkh));
+      expect(text).toBeVisible();
+      expect(text.closest("[tabindex], button")).toBeNull();
+    });
   });
 
   describe("balance", () => {

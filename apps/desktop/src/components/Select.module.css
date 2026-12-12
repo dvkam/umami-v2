@@ -1,0 +1,42 @@
+/*
+ * The field keeps the look of the app's other fields: a grey border that turns light grey while
+ * the field has the keyboard's focus, as a desktop field's does, and no shrinking when pressed,
+ * as a button would. The class is doubled to win over the ui library's button styles.
+ */
+.field.field {
+  border: 1px solid var(--maroni-color-gray-500);
+}
+
+.field.field:not(:disabled):active {
+  transform: none;
+  opacity: 1;
+}
+
+.field.field:focus-visible {
+  outline: none;
+  border-color: var(--maroni-color-gray-400);
+}
+
+/* The list opens 8px under the field, or over it when there is no room below. */
+.list[data-side="bottom"] {
+  margin-top: 8px;
+}
+
+.list[data-side="top"] {
+  margin-bottom: 8px;
+}
+
+/*
+ * The option under the pointer or the arrow keys is filled with the grey its hover style names;
+ * the one the keyboard is on also has the white ring of the app's tiles, as the grey alone stands
+ * out little from the list.
+ */
+.option.option:hover,
+.option.option[data-highlighted] {
+  background: var(--maroni-color-gray-500);
+}
+
+.option:focus-visible {
+  outline: 2px solid var(--maroni-color-white);
+  outline-offset: -2px;
+}

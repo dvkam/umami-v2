@@ -4,12 +4,16 @@ import { AlertCircleIcon, AlertTriangleIcon, VerifiedIcon } from "../../assets/i
 
 export type VerificationAlert = {
   color: string;
+  /** The icon's colour, when it is not the text's. */
+  iconColor?: string;
   icon: typeof AlertTriangleIcon;
   text: string;
 };
 export type ValidationStatus = "SCAM" | "UNKNOWN" | "INVALID" | "VALID";
 
 const getVerificationAlert = (validationStatus: ValidationStatus) => {
+  // A domain the verify service cannot vouch for is a caution: the warning role, as the
+  // connection request's beta notice above it, for the border and the icon.
   const statusOptions: Record<ValidationStatus, VerificationAlert> = {
     SCAM: {
       color: "red.500",
@@ -17,12 +21,14 @@ const getVerificationAlert = (validationStatus: ValidationStatus) => {
       text: "This domain is suspected to be a SCAM. Potential threat detected.",
     },
     UNKNOWN: {
-      color: "yellow.500",
+      color: "warning",
+      iconColor: "warning",
       icon: AlertCircleIcon,
       text: "This domain is unknown. Cannot verify it.",
     },
     INVALID: {
-      color: "yellow.500",
+      color: "warning",
+      iconColor: "warning",
       icon: AlertTriangleIcon,
       text: "This domain is invalid.",
     },
@@ -32,16 +38,15 @@ const getVerificationAlert = (validationStatus: ValidationStatus) => {
       text: "This domain is verified.",
     },
   };
+  const { color, iconColor, icon, text } = statusOptions[validationStatus];
   return (
-    <HStack
-      margin="auto"
-      padding="8px"
-      border="1px solid"
-      borderColor={statusOptions[validationStatus].color}
-      borderRadius="md"
-    >
-      <Icon as={statusOptions[validationStatus].icon} verticalAlign="bottom" />
-      <Card marginLeft="8px">{statusOptions[validationStatus].text}</Card>
+    <HStack margin="auto" padding="8px" border="1px solid" borderColor={color} borderRadius="md">
+      <Icon
+        as={icon}
+        {...(iconColor === undefined ? {} : { color: iconColor })}
+        verticalAlign="bottom"
+      />
+      <Card marginLeft="8px">{text}</Card>
     </HStack>
   );
 };

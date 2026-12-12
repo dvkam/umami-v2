@@ -1,0 +1,9 @@
+/* A button that looks as the icon in its square did: no border, padding or colour of its own. */
+.button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

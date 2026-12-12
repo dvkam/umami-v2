@@ -139,8 +139,30 @@ describe("<AccountTile />", () => {
           { store }
         );
 
-        await act(() => user.click(screen.getByTestId("account-tile-container")));
+        await act(() => user.click(screen.getByTestId("account-tile-button")));
 
+        expect(spy).toHaveBeenCalledWith(account);
+      });
+
+      it("is a button named by the account, which Tab reaches and Enter or Space press", async () => {
+        const user = userEvent.setup();
+        const spy = vi.fn();
+        render(
+          <SelectedAccountContext value={{ selectedAccount: null, selectAccount: spy }}>
+            <AccountTile account={account} />
+          </SelectedAccountContext>,
+          { store }
+        );
+
+        const open = screen.getByRole("button", { name: account.label });
+        expect(screen.getByTestId("account-tile-container")).toContainElement(open);
+        await act(() => user.tab());
+        expect(open).toHaveFocus();
+
+        await act(() => user.keyboard("{Enter}"));
+        await act(() => user.keyboard(" "));
+
+        expect(spy).toHaveBeenCalledTimes(2);
         expect(spy).toHaveBeenCalledWith(account);
       });
     });
@@ -190,6 +212,75 @@ describe("<AccountTile />", () => {
           "href",
           `/#/nfts?accounts=${account.address.pkh}`
         );
+      });
+
+      it("keeps the NFT links out of the row's button, after it in the tab order", async () => {
+        const user = userEvent.setup();
+        const balances = [mockNFTRaw(0, account.address.pkh)];
+        setTokenBalancesData(queryClient, MAINNET, balances);
+        mergeTokensData(
+          queryClient,
+          MAINNET,
+          balances.map(b => b.token)
+        );
+        render(<AccountTile account={account} />, { store, queryClient });
+
+        const open = screen.getByRole("button", { name: account.label });
+        const link = screen.getByTestId("nft-link");
+        expect(open).not.toContainElement(link);
+        await act(() => user.tab());
+        expect(open).toHaveFocus();
+        await act(() => user.tab());
+        expect(link).toHaveFocus();
+      });
+
+      it("goes to the NFTs page from the show-more link without opening the account", async () => {
+        const user = userEvent.setup();
+        const spy = vi.fn();
+        const balances = Array.from({ length: 7 }, (_, i) => {
+          const balance = mockNFTRaw(0, account.address.pkh);
+          balance.token.tokenId = String(i);
+          return balance;
+        });
+        setTokenBalancesData(queryClient, MAINNET, balances);
+        mergeTokensData(
+          queryClient,
+          MAINNET,
+          balances.map(b => b.token)
+        );
+        render(
+          <SelectedAccountContext value={{ selectedAccount: null, selectAccount: spy }}>
+            <AccountTile account={account} />
+          </SelectedAccountContext>,
+          { store, queryClient }
+        );
+
+        await act(() => user.click(screen.getByTestId("show-more-nfts-link")));
+
+        expect(spy).not.toHaveBeenCalled();
+      });
+
+      it("opens the drawer that shows an NFT from its thumbnail, as a press on the row did", async () => {
+        const user = userEvent.setup();
+        const spy = vi.fn();
+        const balances = [mockNFTRaw(0, account.address.pkh)];
+        setTokenBalancesData(queryClient, MAINNET, balances);
+        mergeTokensData(
+          queryClient,
+          MAINNET,
+          balances.map(b => b.token)
+        );
+        render(
+          <SelectedAccountContext value={{ selectedAccount: null, selectAccount: spy }}>
+            <AccountTile account={account} />
+          </SelectedAccountContext>,
+          { store, queryClient }
+        );
+
+        await act(() => user.click(screen.getByTestId("nft-link")));
+
+        expect(spy).toHaveBeenCalledTimes(1);
+        expect(spy).toHaveBeenCalledWith(account);
       });
 
       it("renders NFTs sorted by lastLevel desc", () => {

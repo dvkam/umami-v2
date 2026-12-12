@@ -3,7 +3,7 @@ import { addTestAccounts, makeStore } from "@maroni/state";
 import { getCombinedOperations, getRelatedTokenTransfers } from "@maroni/tzkt";
 
 import { HomeView } from "./HomeView";
-import { fireEvent, render, screen } from "../../mocks/testUtils";
+import { act, fireEvent, render, screen, userEvent, waitFor } from "../../mocks/testUtils";
 
 vi.mock("@maroni/tzkt", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@maroni/tzkt")),
@@ -24,10 +24,32 @@ describe("<HomeView />", () => {
 
     render(<HomeView />, { store });
 
-    const el = screen.getByTestId("account-tile-" + mockImplicitAccount(1).address.pkh);
-    fireEvent.click(el);
+    fireEvent.click(screen.getByRole("button", { name: mockMnemonicAccount(1).label }));
 
     await screen.findByTestId("account-card-" + mockImplicitAccount(1).address.pkh);
     await screen.findByTestId("account-tile-" + mockImplicitAccount(1).address.pkh + "-selected");
+  });
+
+  test("an account opened with Enter gets the focus back when its drawer closes", async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    addTestAccounts(store, [mockMnemonicAccount(0), mockMnemonicAccount(1)]);
+    vi.mocked(getCombinedOperations).mockResolvedValue([]);
+    vi.mocked(getRelatedTokenTransfers).mockResolvedValue([]);
+    render(<HomeView />, { store });
+
+    const open = screen.getByRole("button", { name: mockMnemonicAccount(1).label });
+    open.focus();
+    await act(() => user.keyboard("{Enter}"));
+    await screen.findByTestId("account-card-" + mockImplicitAccount(1).address.pkh);
+
+    await act(() => user.keyboard("{Escape}"));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId("account-card-" + mockImplicitAccount(1).address.pkh)
+      ).not.toBeInTheDocument()
+    );
+    await waitFor(() => expect(open).toHaveFocus());
   });
 });

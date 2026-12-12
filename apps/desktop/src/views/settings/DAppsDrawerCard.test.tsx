@@ -1,7 +1,7 @@
 import { WalletClient } from "@maroni/state";
 
 import { DAppsDrawerCard } from "./DAppsDrawerCard";
-import { act, render, screen, userEvent } from "../../mocks/testUtils";
+import { act, render, screen, userEvent, waitFor } from "../../mocks/testUtils";
 
 describe("<DAppsDrawerCard />", () => {
   it("has the drawer closed by default", () => {
@@ -18,6 +18,21 @@ describe("<DAppsDrawerCard />", () => {
     await act(() => user.click(screen.getByText("dApps")));
 
     expect(screen.getByTestId("drawer-body")).toBeVisible();
+  });
+
+  it("opens from the keyboard and gives the focus back to its card when the drawer closes", async () => {
+    const user = userEvent.setup();
+    render(<DAppsDrawerCard />);
+
+    const open = screen.getByRole("button", { name: "dApps" });
+    open.focus();
+    await act(() => user.keyboard("{Enter}"));
+    expect(screen.getByTestId("drawer-body")).toBeVisible();
+
+    await act(() => user.keyboard("{Escape}"));
+
+    await waitFor(() => expect(screen.queryByTestId("drawer-body")).not.toBeInTheDocument());
+    await waitFor(() => expect(open).toHaveFocus());
   });
 
   it("calls addPeer on button click with the copied text", async () => {

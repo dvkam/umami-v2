@@ -1,0 +1,31 @@
+/* The row is the frame its button stretches over. */
+.row {
+  position: relative;
+}
+
+/*
+ * The button that opens the account's drawer: it covers the whole row, over the row's content,
+ * which shows through it, so a press anywhere on the row is a press on it. Its focus ring goes
+ * round the row, white on the dark app, as an NFT tile's does.
+ */
+.open {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+
+.open:focus-visible {
+  outline: 2px solid var(--maroni-color-white);
+  outline-offset: -2px;
+}
+
+/* The NFT links, controls of their own, sit above the button. */
+.above {
+  position: relative;
+  z-index: 2;
+}
